@@ -1,0 +1,9 @@
+/.idea/
+*.iml
+/target/
+/out/
+*.ipr
+*.iws
+/work/
+/outputs/
+Projektki_kerkesat(1).txt
