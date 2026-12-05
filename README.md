@@ -42,6 +42,10 @@ Brezat e kohës dhe probabiliteti ruajnë të dhënat bazë të pasigurisë (K12
 `MissionScheduler` përdor Greedy për të caktuar anijet sipas prioritetit dhe afatit. `PreventiveSupplyPlanner` kthen mungesat e parashikuara në misione kandidate dhe verifikon stokun, kohën dhe kapacitetin e mbërritjes. Për provat e K6 dhe K11, ekzekuto `mvn -Dtest=MissionSchedulerTest,PreventiveSupplyPlannerTest test`. [Pseudokodi, analiza dhe rezultatet](docs/mission-scheduling.md) dokumentojnë gjithashtu teknikën e tretë për K13 dhe kompleksitetin për K15.
 
 
+## Përzgjedhja e infrastrukturës
+
+`InfrastructureOptimizer` rekomandon investime me përfitimin më të madh brenda buxhetit me programim dinamik 0/1 Knapsack. Ai ruan kombinimet sipas kostove të arritshme dhe kufizon numrin e gjendjeve të krijuara. Testi i K7 krahason rezultatin me Greedy dhe me enumerim të plotë. [Modeli, formula, rindërtimi dhe kompleksiteti](docs/infrastructure-optimization.md) dokumentojnë K7 dhe teknikën e katërt për K13, me analizë për K15.
+
 ## Fazat e ardhshme
 
 Plani i mëposhtëm përmbledh fazat pas modelit dinamik të rrugëve.
