@@ -1,5 +1,6 @@
 package chronosnexus;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -9,6 +10,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.PriorityQueue;
+import java.util.function.BiFunction;
+import java.util.function.Predicate;
 
 import chronosnexus.GalaxyGraph.IdentifiedRoute;
 
@@ -24,46 +27,64 @@ public class RoutePlanner {
      * Returns empty for unreachable destinations and rejects unknown endpoints.
      */
     public Optional<Itinerary> shortestRoute(Planet origin, Planet destination) {
+        return findRoute(origin, destination, 0L, route -> true,
+                (distance, route) -> distance + route.distance())
+                .map(result -> new Itinerary(result.segments(), result.cost()));
+    }
+
+    /** Minimizes the profile's additive score over currently usable routes. */
+    public Optional<ScoredItinerary> bestRoute(Planet origin, Planet destination, RouteWeights weights) {
+        Objects.requireNonNull(weights, "weights");
+        return findRoute(origin, destination, BigDecimal.ZERO, weights::allows,
+                (cost, route) -> cost.add(weights.score(route)))
+                .map(result -> {
+                    long distance = result.segments().stream().mapToLong(edge -> edge.route().distance()).sum();
+                    return new ScoredItinerary(new Itinerary(result.segments(), distance), result.cost());
+                });
+    }
+
+    private <C extends Comparable<C>> Optional<SearchResult<C>> findRoute(
+            Planet origin, Planet destination, C zero, Predicate<Route> allows, BiFunction<C, Route, C> extend) {
         Objects.requireNonNull(origin, "origin");
         Objects.requireNonNull(destination, "destination");
         if (!graph.getPlanets().contains(origin) || !graph.getPlanets().contains(destination)) {
             throw new IllegalArgumentException("Both endpoints must be registered in the graph");
         }
 
-        Map<Planet, Long> distances = new HashMap<>();
+        Map<Planet, C> costs = new HashMap<>();
         Map<Planet, IdentifiedRoute> previous = new HashMap<>();
-        PriorityQueue<Visit> frontier = new PriorityQueue<>(Comparator.comparingLong(Visit::distance));
-        distances.put(origin, 0L);
-        frontier.add(new Visit(origin, 0));
+        PriorityQueue<Visit<C>> frontier = new PriorityQueue<>(Comparator.comparing(Visit::cost));
+        costs.put(origin, zero);
+        frontier.add(new Visit<>(origin, zero));
 
         while (!frontier.isEmpty()) {
-            Visit current = frontier.remove();
-            if (current.distance() != distances.get(current.planet())) {
+            Visit<C> current = frontier.remove();
+            if (current.cost().compareTo(costs.get(current.planet())) != 0) {
                 continue;
             }
             if (current.planet().equals(destination)) {
-                return Optional.of(reconstruct(origin, destination, current.distance(), previous));
+                return Optional.of(new SearchResult<>(reconstruct(origin, destination, previous), current.cost()));
             }
             for (IdentifiedRoute edge : graph.getOutgoingIdentifiedRoutes(current.planet())) {
                 Route route = edge.route();
-                if (!route.available()) {
+                if (!route.available() || !allows.test(route)) {
                     continue;
                 }
-                long candidate = current.distance() + route.distance();
+                C candidate = extend.apply(current.cost(), route);
                 Planet next = route.destination();
-                Long known = distances.get(next);
-                if (known == null || candidate < known) {
-                    distances.put(next, candidate);
+                C known = costs.get(next);
+                if (known == null || candidate.compareTo(known) < 0) {
+                    costs.put(next, candidate);
                     previous.put(next, edge);
-                    frontier.add(new Visit(next, candidate));
+                    frontier.add(new Visit<>(next, candidate));
                 }
             }
         }
         return Optional.empty();
     }
 
-    private static Itinerary reconstruct(Planet origin, Planet destination, long distance,
-                                         Map<Planet, IdentifiedRoute> previous) {
+    private static List<IdentifiedRoute> reconstruct(Planet origin, Planet destination,
+                                                     Map<Planet, IdentifiedRoute> previous) {
         List<IdentifiedRoute> segments = new ArrayList<>();
         for (Planet current = destination; !current.equals(origin); ) {
             IdentifiedRoute edge = previous.get(current);
@@ -71,7 +92,7 @@ public class RoutePlanner {
             current = edge.route().source();
         }
         Collections.reverse(segments);
-        return new Itinerary(segments, distance);
+        return segments;
     }
 
     /** Immutable snapshot. Inspect the graph by segment ID for current availability. */
@@ -81,6 +102,12 @@ public class RoutePlanner {
         }
     }
 
-    private record Visit(Planet planet, long distance) {
+    public record ScoredItinerary(Itinerary itinerary, BigDecimal totalScore) {
+    }
+
+    private record SearchResult<C>(List<IdentifiedRoute> segments, C cost) {
+    }
+
+    private record Visit<C>(Planet planet, C cost) {
     }
 }
