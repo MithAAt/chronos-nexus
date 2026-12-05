@@ -1,0 +1,22 @@
+# Plani i zhvillimit
+
+Puno sipas varësive. Çdo detyrë e zbatimit ka objektiv, teste dhe PR të vetin. [Kriteret e pranimit](requirements.md) përcaktojnë kur mund të mbyllet një kërkesë.
+
+| Faza | Detyrat | Varësitë | Statusi dhe evidenca |
+| --- | --- | --- | --- |
+| Testet bazë | Vendos JUnit dhe mbulo sjelljen e grafit. | Demoja fillestare | E integruar në PR #2, merge `92973ec`. 10 teste regresive. |
+| Modeli dinamik | Zgjero peshat, pasigurinë dhe disponueshmërinë. Dallo rrugët paralele me ID. | Testet bazë | E integruar në PR #3, merge `360e944`. 33 teste kaluan në `main`. Mbulim i pjesshëm për K1, K2, K8 dhe K12. |
+| Rrjedha e zhvillimit | Udhëzime, kritere pranimi, roadmap dhe CI. | Modeli dinamik i integruar | Në rishikim. Evidenca e pranimit është diff-i me dokumentim e CI dhe ekzekutimi i workflow-t në PR. |
+| Planifikimi i itinerarit | Përcakto kontratën e rezultatit, ruaj identitetin e segmenteve dhe implemento një planifikues me kosto jonegative. Testo rrugët e bllokuara, paralelet dhe destinacionin e paarritshëm. Pastaj shto profile me objektiva të shumtë. | Modeli dinamik dhe rrjedha e zhvillimit | E planifikuar. K3, K4 dhe kontribut për K12–K13. |
+| Entitetet dhe të dhënat | Zgjero planetët dhe modelo kolonitë, stacionet, anijet, burimet, misionet dhe ngjarjet. Shto hyrje sintetike të validuara. | Modeli dinamik | E planifikuar. K2 dhe parakusht për K5–K12. |
+| Alokimi dhe parashikimi | Modelo flukset e burimeve dhe mungesat. Shto një teknikë alokimi, verifiko ruajtjen e sasive, parashiko mungesat dhe llogarit nevojat për dërgesa. | Entitetet dhe planifikimi i itinerarit | E planifikuar. K5, K11 dhe kontribut për K13. |
+| Planifikimi i misioneve | Cakto anije dhe kohë duke verifikuar kapacitetin, prioritetin dhe afatet. Lidh dërgesat parandaluese me orarin. | Entitetet, itinerari dhe alokimi | E planifikuar. K6, K11 dhe kontribut për K13. |
+| Përzgjedhja e infrastrukturës | Modelo variantet, ndikimet dhe buxhetin. Krahaso përzgjedhjen me optimumin në raste të vogla. | Entitetet dhe metrika e vlerës | E planifikuar. K7 dhe kontribut për K13. |
+| Ngjarjet dhe riplanifikimi | Zbato ngjarje të riprodhueshme, identifiko varësitë e vendimeve dhe krahaso përditësimin e pjesshëm me rillogaritje të plotë. Vlerëso riplanifikimin inkremental si kontribut studentor. | Alokimi dhe planifikuesit | E planifikuar. K8–K10 dhe kandidat për K14. |
+| Vendimmarrja nën pasiguri | Përdor kufijtë kohorë dhe probabilitetet në zgjedhjen e rrugëve e misioneve. Krahaso skenarët deterministë me skenarët me pasiguri. | Itinerari, misionet dhe skenarët e ngjarjeve | E planifikuar. K12. |
+| Shkallëzimi dhe buxhetet | Gjenero dataset-et e K16. Mat kohën, kujtesën, cilësinë dhe gjendjet e eksploruara. Krahaso reduktimin ose heuristikën me një bazë dhe provo buxhetet. | Algoritmet kryesore dhe skenarët e integruar | E planifikuar. K1 dhe K15–K18. |
+| Dorëzimi | Përfundo integrimin, README-n teknik, udhëzimet dhe riprodhimin e eksperimenteve. Rishiko evidencën për të 18 kriteret. | Fazat e mësipërme | E planifikuar. Çdo kriter merr status dhe referencë te testi, eksperimenti ose dokumenti përkatës. |
+
+Analizën e K15 dhe eksperimentet e vogla filloji gjatë implementimit të secilit algoritëm. Për matjet përfundimtare ruaj seed-in, konfigurimin, versionin e kodit dhe rezultatet. Kandidatët për K13 dhe K14 numërohen pas implementimit dhe verifikimit.
+
+Pas integrimit të rrjedhës së zhvillimit, detyra e radhës është kontrata e planifikuesit bazë të itinerarit dhe një implementim me kosto jonegative. Modelet shtesë të entiteteve dhe objektivat e shumtë mund të trajtohen në Issue të veçanta.
