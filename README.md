@@ -8,6 +8,28 @@ Programi krijon një graf me 5 planetë dhe 7 rrugë të orientuara. Çdo planet
 
 `GalaxyGraph` përdor një `LinkedHashMap` që lidh çdo planet me listën e rrugëve dalëse dhe ruan rendin e shtimit të planetëve. `Planet` dhe `Route` janë tipe `record`, ndaj Java krijon metodat e leximit si `name()` dhe `distance()`.
 
+
+## Modeli dinamik i rrugëve
+
+Grafi është i orientuar dhe i peshuar (K1). `Planet` dhe `Route` mbulojnë pjesën e K2 që përdor kjo fazë. Kolonitë, stacionet, anijet, burimet, misionet dhe ngjarjet i përkasin fazave të mëvonshme.
+
+| Atributi | Tipi, njësia dhe validimi |
+| --- | --- |
+| Burimi dhe destinacioni | `Planet` me referenca që nuk mund të jenë null. Lejohen rrugë nga një planet te vetja. |
+| `distance` | `int` jonegativ, në njësi distance të modelit. |
+| `travelTimeHours`, `minTravelTimeHours`, `maxTravelTimeHours` | `double` të fundëm, në orë, me `0 ≤ minimumi ≤ koha e pritshme ≤ maksimumi`. |
+| `fuelCost` | `double` i fundëm dhe jonegativ, në njësi karburanti për një përshkim. |
+| `risk` | `double` nga 0 në 1, tregues i normalizuar i rrezikut. |
+| `maximumCapacity` | `int` jonegativ, në njësi ngarkese për një përshkim. |
+| `failureProbability` | `double` nga 0 në 1, probabiliteti i dështimit për një përshkim. |
+| `available` | `boolean` që tregon nëse rruga është e hapur tani. |
+
+Brezat e kohës dhe probabiliteti ruajnë të dhënat bazë të pasigurisë (K12). Konstruktori `Route(source, destination, distance)` përdor zero për metrikat e reja dhe `true` për disponueshmërinë. Këto zero janë vlera për kompatibilitet. Shtatë rrugët e demos ruajnë distancat origjinale dhe kanë metrika të tjera sintetike për ilustrim.
+
+`addRoute` kthen një ID `long` unike brenda grafit për çdo shtim, edhe për dy rrugë me të njëjtat atribute. Ruaje ID-në dhe përdor `setRouteAvailability(id, false)` për bllokim ose `setRouteAvailability(id, true)` për riaktivizim (K8). `getRoute(id)` kthen vlerën aktuale. Të dyja metodat refuzojnë ID të panjohura. Rrugët e bllokuara mbeten në listat dalëse dhe dallohen nga `available()`. Pamja e listës përditësohet, ndërsa një objekt `Route` i lexuar më herët ruan vlerën që kishte në atë moment.
+
+`LinkedHashMap` ruan rendin e planetëve dhe `ArrayList` rendin e rrugëve dalëse. Një `HashMap` lidh çdo ID me listën dhe indeksin e rrugës. Kërkimi dhe ndryshimi i disponueshmërisë marrin kohë mesatare O(1). Shtimi kushton mesatarisht O(1) të amortizuar dhe kalimi nëpër daljet e një planeti kushton O(d), ku d është numri i rrugëve dalëse. Hapësira është O(V + E) për V planetë dhe E rrugë. ID-të janë lokale në memorie dhe modeli përdoret nga një rrjedhë ekzekutimi. Kjo fazë ruan pasigurinë dhe përditëson gjendjen e rrugëve. Riplanifikimi, simulimi dhe vlerësimi në shkallë të madhe mbeten për fazat e ardhshme.
+
 ## Ekzekutimi në IntelliJ IDEA
 
 1. Zgjidh **File → Open** dhe hap dosjen e projektit që përmban `pom.xml`, ose hap vetë `pom.xml` si projekt.
@@ -17,7 +39,7 @@ Programi krijon një graf me 5 planetë dhe 7 rrugë të orientuara. Çdo planet
 
 ## Fazat e ardhshme
 
-Plani është paraprak dhe bazohet te temat e përmendura në përshkrimin e projektit. Fajlli `Projektki_kerkesat(1).txt` mungon në dosje. Kur të shtohet, fazat dhe algoritmet konkrete duhen krahasuar me kërkesat zyrtare.
+Plani i mëposhtëm përmbledh fazat pas modelit dinamik të rrugëve.
 
 | Faza | Çfarë ndërtohet | Si verifikohet |
 | --- | --- | --- |
