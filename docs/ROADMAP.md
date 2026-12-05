@@ -8,8 +8,8 @@ Puno sipas varësive. Çdo detyrë e zbatimit ka objektiv, teste dhe PR të veti
 | Modeli dinamik | Zgjero peshat, pasigurinë dhe disponueshmërinë. Dallo rrugët paralele me ID. | Testet bazë | E integruar në PR #3, merge `360e944`. 33 teste kaluan në `main`. Mbulim i pjesshëm për K1, K2, K8 dhe K12. |
 | Rrjedha e zhvillimit | Udhëzime, kritere pranimi, roadmap dhe CI. | Modeli dinamik i integruar | E integruar në PR #4, merge `80ebfdc`. CI kaloi në PR. |
 | Planifikimi i itinerarit | Përcakto kontratën e rezultatit, ruaj identitetin e segmenteve dhe implemento një planifikues me kosto jonegative. Testo rrugët e bllokuara, paralelet dhe destinacionin e paarritshëm. Pastaj shto profile me objektiva të shumtë. | Modeli dinamik dhe rrjedha e zhvillimit | Planifikuesi bazë u integrua në PR #5, merge `cdea4d8`. Profilet për K4 u integruan në PR #6, merge `1297983`. [Evidenca](route-planning.md) mbulon K4 dhe kontribuon pjesërisht në K3, K12, K13 dhe K15. |
-| Planetët dhe burimet | Zgjero planetët. Modelo kolonitë, stacionet dhe inventarët. Shto një skenar sintetik. | Modeli dinamik | Në rishikim. [Modelet dhe testet](resource-model.md) japin evidencë të pjesshme për K2. |
-| Anijet, misionet dhe ngjarjet | Modelo anijet, misionet dhe ngjarjet dhe verifiko referencat në një skenar të integruar. | Planetët dhe burimet, modeli dinamik | E planifikuar. K2 dhe parakusht për K5–K12. |
+| Planetët dhe burimet | Zgjero planetët. Modelo kolonitë, stacionet dhe inventarët. Shto një skenar sintetik. | Modeli dinamik | E integruar në PR #7, merge `4a770b5`. [Modelet dhe testet](resource-model.md) japin evidencë për K2. |
+| Anijet, misionet dhe ngjarjet | Modelo anijet, misionet dhe ngjarjet dhe verifiko referencat në një skenar të integruar. | Planetët dhe burimet, modeli dinamik | Në rishikim. [Modelet dhe skenari sintetik](mission-model.md) plotësojnë kriterin e modelimit të të tetë entiteteve të K2 në këtë degë. |
 | Alokimi dhe parashikimi | Modelo flukset e burimeve dhe mungesat. Shto një teknikë alokimi, verifiko ruajtjen e sasive, parashiko mungesat dhe llogarit nevojat për dërgesa. | Entitetet dhe planifikimi i itinerarit | E planifikuar. K5, K11 dhe kontribut për K13. |
 | Planifikimi i misioneve | Cakto anije dhe kohë duke verifikuar kapacitetin, prioritetin dhe afatet. Lidh dërgesat parandaluese me orarin. | Entitetet, itinerari dhe alokimi | E planifikuar. K6, K11 dhe kontribut për K13. |
 | Përzgjedhja e infrastrukturës | Modelo variantet, ndikimet dhe buxhetin. Krahaso përzgjedhjen me optimumin në raste të vogla. | Entitetet dhe metrika e vlerës | E planifikuar. K7 dhe kontribut për K13. |
@@ -20,4 +20,4 @@ Puno sipas varësive. Çdo detyrë e zbatimit ka objektiv, teste dhe PR të veti
 
 Analizën e K15 dhe eksperimentet e vogla filloji gjatë implementimit të secilit algoritëm. Për matjet përfundimtare ruaj seed-in, konfigurimin, versionin e kodit dhe rezultatet. Kandidatët për K13 dhe K14 numërohen pas implementimit dhe verifikimit.
 
-Pas integrimit të modelit të planetëve dhe burimeve, detyra e radhës është modelimi i anijeve, misioneve dhe ngjarjeve.
+Pas integrimit të këtyre modeleve, prioritetet janë alokimi i burimeve, parashikimi i mungesave, planifikimi i misioneve dhe përzgjedhja e infrastrukturës.
