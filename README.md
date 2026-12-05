@@ -37,6 +37,11 @@ Brezat e kohës dhe probabiliteti ruajnë të dhënat bazë të pasigurisë (K12
 3. Hap `src/main/java/chronosnexus/Main.java` dhe kliko trekëndëshin e gjelbër pranë metodës `main`. Zgjidh **Run 'Main.main()'**.
 4. Në panelin **Run**, kontrollo pesë rreshtat me emrat e planetëve dhe shtatë rreshtat me shigjetën `->`.
 
+## Planifikimi i misioneve dhe furnizimi parandalues
+
+`MissionScheduler` përdor Greedy për të caktuar anijet sipas prioritetit dhe afatit. `PreventiveSupplyPlanner` kthen mungesat e parashikuara në misione kandidate dhe verifikon stokun, kohën dhe kapacitetin e mbërritjes. Për provat e K6 dhe K11, ekzekuto `mvn -Dtest=MissionSchedulerTest,PreventiveSupplyPlannerTest test`. [Pseudokodi, analiza dhe rezultatet](docs/mission-scheduling.md) dokumentojnë gjithashtu teknikën e tretë për K13 dhe kompleksitetin për K15.
+
+
 ## Fazat e ardhshme
 
 Plani i mëposhtëm përmbledh fazat pas modelit dinamik të rrugëve.
