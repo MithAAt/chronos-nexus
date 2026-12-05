@@ -12,9 +12,9 @@ public record Event(long hour, double severity, Change change) {
         Objects.requireNonNull(change, "change");
     }
 
-    public sealed interface Change permits RouteAvailabilityChanged, RouteRiskChanged,
+    public sealed interface Change permits RouteAvailabilityChanged, RouteRiskChanged, RouteCapacityChanged,
             SpacecraftAvailabilityChanged, ResourceInventoryChanged, MissionRequested,
-            MissionStatusChanged, ColonyDiscovered, PopulationChanged {
+            MissionStatusChanged, MissionTermsChanged, ColonyDiscovered, PopulationChanged {
     }
 
     public record RouteAvailabilityChanged(long routeId, boolean available) implements Change {
@@ -29,6 +29,13 @@ public record Event(long hour, double severity, Change change) {
             if (!Double.isFinite(risk) || risk < 0 || risk > 1) {
                 throw new IllegalArgumentException("Route risk must be between 0 and 1");
             }
+        }
+    }
+
+    public record RouteCapacityChanged(long routeId, int maximumCapacity) implements Change {
+        public RouteCapacityChanged {
+            requireRouteId(routeId);
+            requireNonnegative(maximumCapacity, "Route capacity");
         }
     }
 
@@ -64,6 +71,14 @@ public record Event(long hour, double severity, Change change) {
         public MissionStatusChanged {
             requireId(missionId, "Mission ID");
             Objects.requireNonNull(status, "status");
+        }
+    }
+
+    public record MissionTermsChanged(String missionId, int priority, long deadlineHour) implements Change {
+        public MissionTermsChanged {
+            requireId(missionId, "Mission ID");
+            requireNonnegative(priority, "Mission priority");
+            requireNonnegative(deadlineHour, "Mission deadline");
         }
     }
 

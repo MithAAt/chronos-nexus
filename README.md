@@ -46,6 +46,10 @@ Brezat e kohës dhe probabiliteti ruajnë të dhënat bazë të pasigurisë (K12
 
 `InfrastructureOptimizer` rekomandon investime me përfitimin më të madh brenda buxhetit me programim dinamik 0/1 Knapsack. Ai ruan kombinimet sipas kostove të arritshme dhe kufizon numrin e gjendjeve të krijuara. Testi i K7 krahason rezultatin me Greedy dhe me enumerim të plotë. [Modeli, formula, rindërtimi dhe kompleksiteti](docs/infrastructure-optimization.md) dokumentojnë K7 dhe teknikën e katërt për K13, me analizë për K15.
 
+## Ngjarjet dinamike dhe vendimet e prekura
+
+`EventProcessor` përpunon ngjarjet në rend kronologjik, ndërsa `PlanInvalidationDetector` kontrollon një orar ekzistues pas ndryshimit. Rezultati dallon një caktim të pavlefshëm nga një caktim i realizueshëm që meriton rishikim. [Modeli, algoritmi dhe testet për K8–K9](docs/event-processing.md)
+
 ## Fazat e ardhshme
 
 Plani i mëposhtëm përmbledh fazat pas modelit dinamik të rrugëve.
