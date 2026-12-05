@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import chronosnexus.GalaxyGraph.IdentifiedRoute;
@@ -35,16 +36,24 @@ public class RoutePlanner {
     /** Minimizes the profile's additive score over currently usable routes. */
     public Optional<ScoredItinerary> bestRoute(Planet origin, Planet destination, RouteWeights weights) {
         Objects.requireNonNull(weights, "weights");
-        return findRoute(origin, destination, BigDecimal.ZERO, weights::allows,
+        return findRoute(origin, destination, BigDecimal.ZERO, edge -> weights.allows(edge.route()),
                 (cost, route) -> cost.add(weights.score(route)))
-                .map(result -> {
-                    long distance = result.segments().stream().mapToLong(edge -> edge.route().distance()).sum();
-                    return new ScoredItinerary(new Itinerary(result.segments(), distance), result.cost());
-                });
+                .map(result -> new ScoredItinerary(toItinerary(result), result.cost()));
+    }
+
+    Optional<Itinerary> constrainedRoute(Planet origin, Planet destination, Predicate<IdentifiedRoute> allows,
+                                         Function<Route, BigDecimal> segmentCost) {
+        return findRoute(origin, destination, BigDecimal.ZERO, allows,
+                (cost, route) -> cost.add(segmentCost.apply(route))).map(RoutePlanner::toItinerary);
+    }
+
+    private static Itinerary toItinerary(SearchResult<?> result) {
+        long distance = result.segments().stream().mapToLong(edge -> edge.route().distance()).sum();
+        return new Itinerary(result.segments(), distance);
     }
 
     private <C extends Comparable<C>> Optional<SearchResult<C>> findRoute(
-            Planet origin, Planet destination, C zero, Predicate<Route> allows, BiFunction<C, Route, C> extend) {
+            Planet origin, Planet destination, C zero, Predicate<IdentifiedRoute> allows, BiFunction<C, Route, C> extend) {
         Objects.requireNonNull(origin, "origin");
         Objects.requireNonNull(destination, "destination");
         if (!graph.getPlanets().contains(origin) || !graph.getPlanets().contains(destination)) {
@@ -67,7 +76,7 @@ public class RoutePlanner {
             }
             for (IdentifiedRoute edge : graph.getOutgoingIdentifiedRoutes(current.planet())) {
                 Route route = edge.route();
-                if (!route.available() || !allows.test(route)) {
+                if (!route.available() || !allows.test(edge)) {
                     continue;
                 }
                 C candidate = extend.apply(current.cost(), route);
