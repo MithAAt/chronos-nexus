@@ -16,10 +16,11 @@ Puno sipas varësive. Çdo detyrë e zbatimit ka objektiv, teste dhe PR të veti
 | Ngjarjet dhe pavlefshmëria | Përpuno ngjarjet dhe identifiko ndikimet në caktimet dhe rezervimet ekzistuese. | Alokimi dhe planifikuesit | E integruar në PR #12, merge `ce3f531`. [Evidenca](event-processing.md) mbulon K8–K9 në modelin e testuar. |
 | Riplanifikimi inkremental | Rillogarit vendimet e prekura dhe krahaso përditësimin e pjesshëm me rillogaritjen e plotë. | Ngjarjet dhe pavlefshmëria | E integruar në PR #13, merge `0f26989`. [Riparimi selektiv dhe matjet](incremental-replanning.md) japin evidencë për K10 dhe dokumentojnë kandidatin për K14. |
 | Vendimmarrja nën pasiguri | Përdor kufijtë kohorë dhe probabilitetet në zgjedhjen e rrugëve e misioneve. Krahaso skenarët deterministë me skenarët me pasiguri. | Itinerari, misionet dhe skenarët e ngjarjeve | E integruar në PR #14, merge `e9d31f2`. [Monte Carlo dhe krahasimi i politikave](uncertainty-simulation.md) japin evidencë për K12 në modelin e testuar. |
-| Integrimi i civilizimit | Koordino planifikuesit, raportin e vlerësimit dhe ngjarjet mbi një plan të përbashkët. | Algoritmet kryesore | Në rishikim. [Demoja dhe testet](civilization-optimizer.md) lidhin evidencën e K2 dhe K4–K13 në skenarin e integruar. |
-| Shkallëzimi dhe buxhetet | Gjenero dataset-et e K16. Mat kohën, kujtesën, cilësinë dhe gjendjet e eksploruara. Krahaso reduktimin ose heuristikën me një bazë dhe provo buxhetet. | Integrimi i civilizimit dhe skenarët e gjeneruar | E planifikuar. K1 dhe K15–K18. |
+| Integrimi i civilizimit | Koordino planifikuesit, raportin e vlerësimit dhe ngjarjet mbi një plan të përbashkët. | Algoritmet kryesore | E integruar në PR #15, merge `9a82ecc`. [Demoja dhe testet](civilization-optimizer.md) lidhin evidencën e K2 dhe K4–K13. |
+| Gjeneratori dhe benchmark-u | Gjenero katër profile, kufizo kohën dhe heap-in, eksporto matjet në CSV. | Integrimi i civilizimit | Në rishikim. [Prova SMALL](dataset-benchmark.md) kaloi. K16 dhe K18 mbeten të hapura. |
+| Eksperimentet e shkallëzimit | Përsërit matjet në katër profile, krahaso me bazat dhe dokumento rastet që tejkalojnë kufijtë. | Gjeneratori dhe benchmark-u | E planifikuar. K1, K3 dhe K15–K18. |
 | Dorëzimi | Përfundo integrimin, README-n teknik, udhëzimet dhe riprodhimin e eksperimenteve. Rishiko evidencën për të 18 kriteret. | Fazat e mësipërme | E planifikuar. Çdo kriter merr status dhe referencë te testi, eksperimenti ose dokumenti përkatës. |
 
 Analizën e K15 dhe eksperimentet e vogla filloji gjatë implementimit të secilit algoritëm. Për matjet përfundimtare ruaj seed-in, konfigurimin, versionin e kodit dhe rezultatet. Kandidatët për K13 dhe K14 numërohen pas implementimit dhe verifikimit.
 
-Pas integrimit të optimizuesit të civilizimit, hapi i radhës janë eksperimentet e performancës dhe buxhetet e matjes.
+Pas integrimit të gjeneratorit dhe benchmark-ut, hapi i radhës janë eksperimentet e përsëritura dhe analiza e shkallëzimit.
