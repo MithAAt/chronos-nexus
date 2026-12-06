@@ -33,13 +33,13 @@ mvn clean test
 java -cp target/classes chronosnexus.DatasetBenchmark SMALL 2026 64 (git rev-parse HEAD) target/benchmark-small.csv
 ```
 
-Përdor një shteg të ri për çdo raport CSV. Parametrat janë profili, seed-i, numri i provave Monte Carlo për mision, versioni i burimit dhe skedari i rezultatit. CSV regjistron madhësitë, JVM-në, sistemin, kufijtë, statusin dhe matjet. Gjenerimi, planifikimi fillestar dhe pesë përditësimet maten veçmas me `System.nanoTime`. Afati i procesit përfshin edhe nisjen e JVM-së. Vlera maksimale e heap-it është maksimumi i kampionuar i `MemoryMXBean` çdo 10 ms dhe në kufijtë e fazave. Kampionimi mund të humbasë kulme mes matjeve dhe nuk mat kulmin e RSS-së. Një dështim ose tejkalim eksportohet si status me metrika bosh, pa vlera të supozuara, dhe komanda raporton kod daljeje jo zero.
+Përdor një shteg të ri për çdo raport CSV. Parametrat janë profili, seed-i, numri i provave Monte Carlo për mision, versioni i burimit dhe skedari i rezultatit. CSV regjistron madhësitë, JVM-në, sistemin, kufijtë, statusin dhe matjet. Gjenerimi, planifikimi fillestar dhe pesë përditësimet maten veçmas me `System.nanoTime`. Afati i procesit përfshin edhe nisjen e JVM-së. Vlera maksimale e heap-it është maksimumi i kampionuar i `MemoryMXBean` çdo 10 ms dhe në kufijtë e fazave. Kampionimi mund të humbasë kulme mes matjeve dhe nuk mat kulmin e RSS-së. Një dështim ose tejkalim eksportohet me statusin dhe matjet e pjesshme që u mblodhën para ndalimit. Matjet e tjera mbeten bosh dhe komanda kthen kod daljeje jo zero.
 
-Rezultatet e cilësisë janë CivilizationScore, numri i caktimeve të realizueshme dhe mungesa e pambuluar, para dhe pas ngjarjeve. Rillogaritjet dhe ripërdorimet mblidhen për ngjarjet. Numërimi mund të përfshijë të njëjtin mision në disa përditësime. Caktimet dhe furnizimet mbeten plan, ndërsa stoku real ndryshon vetëm kur mbërrin një ngjarje inventari. K16 dhe K18 mbeten të hapura pas provës së vogël verifikuese.
+Rezultatet e cilësisë përfshijnë CivilizationScore, caktimet e realizueshme, prioritetin e mbuluar, mungesën e pambuluar dhe koston operative para dhe pas ngjarjeve. Rillogaritjet dhe ripërdorimet mblidhen për ngjarjet. Numërimi mund të përfshijë të njëjtin mision në disa përditësime. Caktimet dhe furnizimet mbeten plan, ndërsa stoku real ndryshon vetëm kur mbërrin një ngjarje inventari. [Eksperimentet e përsëritura dhe statusi i kërkesave](performance-results.md)
 
 ## Prova verifikuese SMALL
 
-Ekzekutim lokal me seed `2026`, `64` prova për mision dhe revision `9a82ecc+working-tree`. Dataset-i i plotë SMALL dha status `OK` me 100 planetë, 500 rrugë dhe 50 misione hyrëse. Profilet e tjerë nuk u ekzekutuan në benchmark.
+Ekzekutim lokal me seed `2026`, `64` prova për mision dhe revision `9a82ecc+working-tree`. Dataset-i i plotë SMALL dha status `OK` me 100 planetë, 500 rrugë dhe 50 misione hyrëse. Kjo provë verifikuese u kufizua te SMALL.
 
 | Metrika | Rezultati |
 | --- | ---: |
@@ -52,4 +52,4 @@ Ekzekutim lokal me seed `2026`, `64` prova për mision dhe revision `9a82ecc+wor
 | Njësi të pambuluara fillestare → finale | 182 → 188 |
 | Rillogaritje / ripërdorime | 672 / 18 |
 
-CivilizationScore u rrit ndërsa numri i misioneve të realizueshme ra dhe mungesa u rrit. Prandaj rezultati dhe metrikat përbërëse raportohen së bashku. Një provë SMALL verifikon gjeneratorin dhe eksportin. Matjet e përsëritura, shkallëzimi dhe vlerësimi i K18 mbeten për fazën pasuese.
+CivilizationScore u rrit ndërsa numri i misioneve të realizueshme ra dhe mungesa u rrit. Prandaj rezultati dhe metrikat përbërëse raportohen së bashku. Një provë SMALL verifikon gjeneratorin dhe eksportin. [Matjet pasuese të shkallëzimit](performance-results.md)

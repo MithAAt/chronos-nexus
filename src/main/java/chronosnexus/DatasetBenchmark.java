@@ -6,20 +6,26 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 import com.sun.management.OperatingSystemMXBean;
+import chronosnexus.CivilizationScore.Term;
 import chronosnexus.DatasetGenerator.Size;
 
 /** Runs a single dataset in a bounded child JVM and writes one CSV result. */
 public final class DatasetBenchmark {
     private static final String HEADER = "dataset,planets,routes,missions,seed,trials,revision,java,os,arch,cpu_threads,"
-            + "heap_limit_mib,timeout_seconds,status,generation_ns,initial_plan_ns,event_update_ns,sampled_peak_heap_bytes,"
-            + "initial_score,final_score,initial_feasible,final_feasible,initial_uncovered,final_uncovered,recalculated,reused";
-    private static final int WORKER_COLUMNS = 12;
+            + "heap_limit_mib,timeout_seconds,available_ram_bytes,status,process_wall_ns,last_phase,hotspot,hotspot_samples,"
+            + "stack_samples,generation_ns,initial_plan_ns,event_update_ns,total_ns,sampled_peak_heap_bytes,"
+            + "initial_score,final_score,initial_feasible,final_feasible,initial_priority,final_priority,"
+            + "initial_uncovered,final_uncovered,initial_operating_cost,final_operating_cost,recalculated,reused";
+    private static final int WORKER_COLUMNS = 17;
     private static final long MIB = 1024L * 1024;
 
     private DatasetBenchmark() {
@@ -47,11 +53,21 @@ public final class DatasetBenchmark {
         Path output = Path.of(args[4]);
         Files.writeString(output, HEADER + System.lineSeparator(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
         Budget budget = Budget.forSize(size);
-        Outcome outcome = runChild(size, seed, trials, budget);
+        long available = ManagementFactory.getOperatingSystemMXBean() instanceof OperatingSystemMXBean os
+                ? os.getFreeMemorySize() : -1;
+        Outcome outcome;
+        try {
+            outcome = available < (budget.heapMiB() + 512L) * MIB
+                    ? Outcome.empty("SKIPPED_SAFETY") : runChild(size, seed, trials, budget);
+        } catch (IOException error) {
+            System.err.println(error.getMessage());
+            outcome = Outcome.empty("ERROR");
+        }
         String row = csv(size, size.planets(), size.routes(), size.missions(), seed, trials, args[3],
                 System.getProperty("java.version"), System.getProperty("os.name"), System.getProperty("os.arch"),
-                Runtime.getRuntime().availableProcessors(), budget.heapMiB(), budget.timeoutSeconds(), outcome.status())
-                + "," + outcome.measurements();
+                Runtime.getRuntime().availableProcessors(), budget.heapMiB(), budget.timeoutSeconds(),
+                available < 0 ? "" : available, outcome.status(), outcome.wall(), outcome.phase(), outcome.hotspot(),
+                outcome.hotspotSamples(), outcome.stackSamples()) + "," + outcome.measurements();
         Files.writeString(output, row + System.lineSeparator(), StandardOpenOption.APPEND);
         System.out.println(row);
         if (!outcome.status().equals("OK")) {
@@ -61,10 +77,6 @@ public final class DatasetBenchmark {
 
     private static Outcome runChild(Size size, long seed, int trials, Budget budget)
             throws IOException, InterruptedException {
-        if (ManagementFactory.getOperatingSystemMXBean() instanceof OperatingSystemMXBean os
-                && os.getFreeMemorySize() < (budget.heapMiB() + 512L) * MIB) {
-            return Outcome.failure("INSUFFICIENT_AVAILABLE_MEMORY");
-        }
         Path log = Files.createTempFile("chronos-benchmark-", ".log");
         String java = Path.of(System.getProperty("java.home"), "bin",
                 System.getProperty("os.name").startsWith("Windows") ? "java.exe" : "java").toString();
@@ -74,56 +86,100 @@ public final class DatasetBenchmark {
                 "--worker", size.name(), Long.toString(seed), Integer.toString(trials));
         Process child = null;
         try {
+            long started = System.nanoTime();
             child = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log.toFile()).start();
-            if (!child.waitFor(budget.timeoutSeconds(), TimeUnit.SECONDS)) {
-                return Outcome.failure("TIMEOUT");
+            boolean finished = child.waitFor(budget.timeoutSeconds(), TimeUnit.SECONDS);
+            if (!finished) {
+                terminate(child);
             }
-            if (child.exitValue() == 3) {
-                return Outcome.failure("OUT_OF_MEMORY");
-            }
-            String measures = Files.readString(log).strip();
-            if (child.exitValue() != 0 || measures.lines().count() != 1
-                    || measures.split(",", -1).length != WORKER_COLUMNS) {
-                System.err.println(measures);
-                return Outcome.failure("FAILED");
-            }
-            return new Outcome("OK", measures);
+            long wall = System.nanoTime() - started;
+            String status = !finished ? "TIMEOUT" : switch (child.exitValue()) {
+                case 0 -> "OK";
+                case 3 -> "OOM";
+                default -> "ERROR";
+            };
+            return collect(status, wall, Files.readAllLines(log));
         } finally {
             if (child != null && child.isAlive()) {
-                child.destroyForcibly();
-                if (!child.waitFor(5, TimeUnit.SECONDS)) {
-                    throw new IOException("Benchmark child did not exit after forced termination");
-                }
+                terminate(child);
             }
             Files.deleteIfExists(log);
         }
     }
 
-    private static void runWorker(Size size, long seed, int trials) {
-        var peak = new HeapSampler();
-        var sampler = Thread.ofVirtual().start(peak::sampleUntilInterrupted);
+    private static void terminate(Process child) throws InterruptedException, IOException {
+        child.destroyForcibly();
+        if (!child.waitFor(5, TimeUnit.SECONDS)) {
+            throw new IOException("Benchmark child did not exit after forced termination");
+        }
+    }
+
+    private static Outcome collect(String status, long wall, List<String> lines) {
+        String[] partial = {"", "", "", "", "", ""};
+        String finished = "";
+        Map<String, Integer> stackCounts = new HashMap<>();
+        int samples = 0;
+        for (String line : lines) {
+            if (line.startsWith("progress,")) {
+                String[] fields = line.split(",", -1);
+                if (fields.length == 6) {
+                    partial = fields;
+                    if (!fields[5].isEmpty()) {
+                        stackCounts.merge(fields[5], 1, Integer::sum);
+                        samples++;
+                    }
+                }
+            } else if (line.startsWith("result,")) {
+                String result = line.substring("result,".length());
+                if (result.split(",", -1).length == WORKER_COLUMNS) {
+                    finished = result;
+                }
+            } else if (!line.isBlank()) {
+                System.err.println(line);
+            }
+        }
+        if (status.equals("OK") && finished.isEmpty()) {
+            status = "ERROR";
+        }
+        var hotspot = stackCounts.entrySet().stream()
+                .max(Comparator.comparingInt(Map.Entry<String, Integer>::getValue).thenComparing(Map.Entry::getKey));
+        String measurements = status.equals("OK") ? finished
+                : csv(partial[2], partial[3], "", "", partial[4]) + ",".repeat(WORKER_COLUMNS - 5);
+        return new Outcome(status, Long.toString(wall), status.equals("OK") ? "COMPLETE" : partial[1],
+                hotspot.map(Map.Entry::getKey).orElse(""), hotspot.map(Map.Entry::getValue).orElse(0), samples,
+                measurements);
+    }
+
+    private static void runWorker(Size size, long seed, int trials) throws InterruptedException {
+        var monitor = new Monitor(Thread.currentThread());
+        var sampler = Thread.ofVirtual().start(monitor::sampleUntilInterrupted);
         long started = System.nanoTime();
         var dataset = new DatasetGenerator().generate(size, seed, trials);
         long generated = System.nanoTime();
-        peak.sample();
+        monitor.phase(new Progress("INITIAL_PLAN", Long.toString(generated - started), ""));
         var session = new CivilizationOptimizer().optimize(dataset.scenario());
         var initial = session.current();
         long planned = System.nanoTime();
-        peak.sample();
+        monitor.phase(new Progress("EVENTS", Long.toString(generated - started), Long.toString(planned - generated)));
         long recalculated = 0;
         long reused = 0;
         for (Event event : dataset.events()) {
             var update = session.apply(event);
             recalculated += update.repair().metrics().recalculated();
             reused += update.repair().metrics().reused();
-            peak.sample();
+            monitor.sample();
         }
         long updated = System.nanoTime();
         var result = session.current();
         sampler.interrupt();
-        System.out.println(csv(generated - started, planned - generated, updated - planned, peak.maximum.get(),
-                initial.score().toPlainString(), result.score().toPlainString(), initial.feasibleMissions(),
-                result.feasibleMissions(), initial.uncoveredShortage(), result.uncoveredShortage(), recalculated, reused));
+        sampler.join();
+        System.out.println("result," + csv(generated - started, planned - generated, updated - planned,
+                updated - started, monitor.maximum.get(), initial.score().toPlainString(),
+                result.score().toPlainString(), initial.feasibleMissions(), result.feasibleMissions(),
+                initial.coveredPriority(), result.coveredPriority(), initial.uncoveredShortage(), result.uncoveredShortage(),
+                initial.scoreMetrics().getOrDefault(Term.TRANSPORTATION_COST, java.math.BigDecimal.ZERO),
+                result.scoreMetrics().getOrDefault(Term.TRANSPORTATION_COST, java.math.BigDecimal.ZERO),
+                recalculated, reused));
     }
 
     private static String csv(Object... values) {
@@ -138,17 +194,47 @@ public final class DatasetBenchmark {
         return value;
     }
 
-    private static final class HeapSampler {
+    private record Progress(String phase, String generation, String initialPlan) {
+    }
+
+    private static final class Monitor {
         private final AtomicLong maximum = new AtomicLong();
+        private final Thread worker;
+        private Progress progress = new Progress("GENERATION", "", "");
+
+        private Monitor(Thread worker) {
+            this.worker = worker;
+        }
 
         void sample() {
             maximum.accumulateAndGet(ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed(), Math::max);
         }
 
+        synchronized void phase(Progress next) {
+            progress = next;
+            sample();
+            writeCheckpoint("");
+        }
+
+        private synchronized void writeCheckpoint(String stack) {
+            var current = progress;
+            System.out.println(csv("progress", current.phase(), current.generation(), current.initialPlan(),
+                    maximum.get(), stack));
+        }
+
         void sampleUntilInterrupted() {
             try {
+                int ticks = 0;
                 while (!Thread.currentThread().isInterrupted()) {
                     sample();
+                    if (ticks++ % 100 == 0) {
+                        String stack = Arrays.stream(worker.getStackTrace())
+                                .filter(frame -> frame.getClassName().startsWith("chronosnexus."))
+                                .filter(frame -> !frame.getClassName().startsWith(DatasetBenchmark.class.getName()))
+                                .map(frame -> frame.getClassName() + "." + frame.getMethodName())
+                                .findFirst().orElse("");
+                        writeCheckpoint(stack);
+                    }
                     Thread.sleep(10);
                 }
             } catch (InterruptedException interrupted) {
@@ -168,9 +254,10 @@ public final class DatasetBenchmark {
         }
     }
 
-    private record Outcome(String status, String measurements) {
-        static Outcome failure(String status) {
-            return new Outcome(status, ",".repeat(WORKER_COLUMNS - 1));
+    private record Outcome(String status, String wall, String phase, String hotspot, int hotspotSamples, int stackSamples,
+                           String measurements) {
+        static Outcome empty(String status) {
+            return new Outcome(status, "", "", "", 0, 0, ",".repeat(WORKER_COLUMNS - 1));
         }
     }
 }
