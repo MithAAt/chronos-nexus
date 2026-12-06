@@ -54,6 +54,10 @@ Brezat e kohës dhe probabiliteti ruajnë të dhënat bazë të pasigurisë (K12
 
 `IncrementalReplanner` përdor varësitë e ngjarjeve për të ruajtur caktimet e vlefshme dhe për të riparuar misionet e prekura. Nëse riparimi lokal humbet një mision të planifikuar, provon riplanifikimin e plotë me të njëjtat kufizime. [Shembulli për mbrojtje, algoritmi dhe krahasimet K10/K14](docs/incremental-replanning.md)
 
+## Vendimmarrja nën pasiguri
+
+`MonteCarloSimulator` vlerëson kohën dhe dështimin e segmenteve me seed të konfigurueshëm. `MissionUncertaintyPlanner` krahason zgjedhjet sipas kohës nominale dhe probabilitetit të mbërritjes në afat. [Modeli, testet dhe rezultatet për K12](docs/uncertainty-simulation.md)
+
 ## Fazat e ardhshme
 
 Plani i mëposhtëm përmbledh fazat pas modelit dinamik të rrugëve.
