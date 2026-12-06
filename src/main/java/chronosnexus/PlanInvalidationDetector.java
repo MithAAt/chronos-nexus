@@ -28,7 +28,7 @@ public final class PlanInvalidationDetector {
         this(plan.schedule(), transfers(plan));
     }
 
-    private PlanInvalidationDetector(Schedule schedule, Map<String, StockReservations.Transfer> transfers) {
+    PlanInvalidationDetector(Schedule schedule, Map<String, StockReservations.Transfer> transfers) {
         Map<String, String> previousByShip = new HashMap<>();
         List<Decision> indexed = new ArrayList<>();
         for (ScheduledMission assignment : schedule.scheduled()) {
@@ -178,6 +178,13 @@ public final class PlanInvalidationDetector {
                 StockForecaster.forecast(snapshot.inventory(), 0)));
     }
 
+    static List<IdentifiedRoute> remainingCargo(ScheduledMission assignment, double speed, long hour) {
+        List<RouteUse> uses = new ArrayList<>();
+        addUses(uses, assignment.delivery().segments(), assignment.departureHour(), speed, true);
+        BigDecimal now = BigDecimal.valueOf(hour);
+        return uses.stream().filter(use -> use.end().compareTo(now) >= 0).map(RouteUse::edge).toList();
+    }
+
     private static List<RouteUse> routeUses(ScheduledMission assignment, double speed) {
         List<RouteUse> uses = new ArrayList<>();
         addUses(uses, assignment.reposition().segments(), assignment.repositionDepartureHour(), speed, false);
@@ -194,7 +201,7 @@ public final class PlanInvalidationDetector {
         }
     }
 
-    private static Map<String, StockReservations.Transfer> transfers(PreventiveSupplyPlanner.Plan plan) {
+    static Map<String, StockReservations.Transfer> transfers(PreventiveSupplyPlanner.Plan plan) {
         Map<String, StockReservations.Transfer> transfers = new HashMap<>();
         for (var candidate : plan.candidates()) {
             var proposal = candidate.proposal();

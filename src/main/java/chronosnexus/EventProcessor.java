@@ -132,6 +132,22 @@ public final class EventProcessor {
         hour = event.hour();
     }
 
+    GalaxyGraph graph() {
+        return graph;
+    }
+
+    List<Spacecraft> fleetSnapshot() {
+        return List.copyOf(fleet.values());
+    }
+
+    List<Mission> missionsSnapshot() {
+        return List.copyOf(missions.values());
+    }
+
+    Map<InventoryKey, InventorySnapshot> inventorySnapshots() {
+        return Map.copyOf(inventories);
+    }
+
     public long hour() {
         return hour;
     }
