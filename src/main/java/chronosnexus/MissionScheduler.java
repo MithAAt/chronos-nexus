@@ -44,6 +44,11 @@ public final class MissionScheduler {
     }
 
     Schedule scheduleJobs(List<Job> jobs, List<Spacecraft> fleet, long startHour, StockReservations stocks) {
+        return scheduleJobs(jobs, fleet, startHour, stocks, List.of(), Map.of());
+    }
+
+    Schedule scheduleJobs(List<Job> jobs, List<Spacecraft> fleet, long startHour, StockReservations stocks,
+                          List<ScheduledMission> fixed, Map<String, StockReservations.Transfer> transfers) {
         if (startHour < 0) {
             throw new IllegalArgumentException("Start hour must be nonnegative");
         }
@@ -67,7 +72,19 @@ public final class MissionScheduler {
         }
 
         Map<Long, Long> reservedCargo = new HashMap<>();
-        List<ScheduledMission> scheduled = new ArrayList<>();
+        List<ScheduledMission> scheduled = new ArrayList<>(fixed);
+        for (ScheduledMission assignment : fixed) {
+            ShipState ship = states.get(assignment.spacecraftId());
+            if (ship != null) {
+                reserveShip(states, assignment, ship);
+                reserveCargo(reservedCargo, assignment.mission().cargoAmount(),
+                        PlanInvalidationDetector.remainingCargo(assignment, ship.craft().speed(), startHour));
+            }
+            var transfer = transfers.get(assignment.mission().id());
+            if (transfer != null) {
+                stocks.commit(transfer, assignment);
+            }
+        }
         List<UnscheduledMission> unscheduled = new ArrayList<>();
         for (Job job : jobs.stream().sorted(JOB_ORDER).toList()) {
             Mission mission = job.mission();
@@ -85,15 +102,23 @@ public final class MissionScheduler {
             }
             ScheduledMission assignment = best.assignment();
             ShipState state = states.get(assignment.spacecraftId());
-            states.put(assignment.spacecraftId(), new ShipState(state.craft(), mission.destination(),
-                    state.fuel().subtract(assignment.fuelUsed()), assignment.arrivalHour()));
-            for (IdentifiedRoute edge : assignment.delivery().segments()) {
-                reservedCargo.merge(edge.id(), mission.cargoAmount(), Long::sum);
-            }
+            reserveShip(states, assignment, state);
+            reserveCargo(reservedCargo, mission.cargoAmount(), assignment.delivery().segments());
             job.transfer().ifPresent(transfer -> stocks.commit(transfer, assignment));
             scheduled.add(assignment);
         }
         return new Schedule(scheduled, unscheduled);
+    }
+
+    private static void reserveShip(Map<String, ShipState> states, ScheduledMission assignment, ShipState state) {
+        states.put(assignment.spacecraftId(), new ShipState(state.craft(), assignment.mission().destination(),
+                state.fuel().subtract(assignment.fuelUsed()), Math.max(state.availableHour(), assignment.arrivalHour())));
+    }
+
+    private static void reserveCargo(Map<Long, Long> reserved, long amount, List<IdentifiedRoute> segments) {
+        for (IdentifiedRoute edge : segments) {
+            reserved.merge(edge.id(), amount, Long::sum);
+        }
     }
 
     private Choice evaluate(Job job, ShipState state, Map<Long, Long> reservedCargo, StockReservations stocks) {

@@ -14,8 +14,22 @@ import chronosnexus.ResourceAllocator.StockPoint;
 final class StockReservations {
     private static final BigInteger HOURS_PER_DAY = BigInteger.valueOf(24);
     private final Map<InventoryKey, Ledger> ledgers = new HashMap<>();
+    private final boolean preserveForecastReserve;
+
+    private StockReservations(boolean preserveForecastReserve) {
+        this.preserveForecastReserve = preserveForecastReserve;
+    }
+
+    static StockReservations fromObservations(
+            Map<EventProcessor.InventoryKey, EventProcessor.InventorySnapshot> snapshots) {
+        var reservations = new StockReservations(false);
+        snapshots.forEach((key, snapshot) -> reservations.ledgers.put(new InventoryKey(key.site(), key.resource()),
+                new Ledger(snapshot.inventory(), snapshot.observedHour(), StockForecaster.forecast(snapshot.inventory(), 0))));
+        return reservations;
+    }
 
     StockReservations(List<StockPoint> stocks, long startHour, int horizonDays) {
+        this(true);
         for (StockPoint point : stocks) {
             point.resources().forEach((resource, inventory) -> ledgers.put(new InventoryKey(point.site(), resource),
                     new Ledger(inventory, startHour, StockForecaster.forecast(inventory, horizonDays))));
@@ -26,7 +40,7 @@ final class StockReservations {
         long amount = assignment.mission().cargoAmount();
         Ledger origin = ledger(transfer.origin(), assignment);
         Ledger destination = ledger(transfer.destination(), assignment);
-        return amount <= origin.forecast.dispatchableStock() - origin.withdrawn
+        return (!preserveForecastReserve || amount <= origin.forecast.dispatchableStock() - origin.withdrawn)
                 && origin.canBook(assignment.departureHour(), Movement.withdrawal(amount))
                 && destination.canBook(assignment.arrivalHour(), Movement.receipt(amount));
     }
@@ -34,10 +48,16 @@ final class StockReservations {
     void commit(Transfer transfer, ScheduledMission assignment) {
         long amount = assignment.mission().cargoAmount();
         Ledger origin = ledger(transfer.origin(), assignment);
-        origin.book(assignment.departureHour(), Movement.withdrawal(amount));
-        origin.withdrawn += amount;
+        if (assignment.departureHour() >= origin.startHour) {
+            origin.book(assignment.departureHour(), Movement.withdrawal(amount));
+            if (preserveForecastReserve) {
+                origin.withdrawn += amount;
+            }
+        }
         Ledger destination = ledger(transfer.destination(), assignment);
-        destination.book(assignment.arrivalHour(), Movement.receipt(amount));
+        if (assignment.arrivalHour() >= destination.startHour) {
+            destination.book(assignment.arrivalHour(), Movement.receipt(amount));
+        }
     }
 
     private Ledger ledger(Site site, ScheduledMission assignment) {

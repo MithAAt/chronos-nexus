@@ -50,6 +50,10 @@ Brezat e kohës dhe probabiliteti ruajnë të dhënat bazë të pasigurisë (K12
 
 `EventProcessor` përpunon ngjarjet në rend kronologjik, ndërsa `PlanInvalidationDetector` kontrollon një orar ekzistues pas ndryshimit. Rezultati dallon një caktim të pavlefshëm nga një caktim i realizueshëm që meriton rishikim. [Modeli, algoritmi dhe testet për K8–K9](docs/event-processing.md)
 
+## Riplanifikimi inkremental
+
+`IncrementalReplanner` përdor varësitë e ngjarjeve për të ruajtur caktimet e vlefshme dhe për të riparuar misionet e prekura. Nëse riparimi lokal humbet një mision të planifikuar, provon riplanifikimin e plotë me të njëjtat kufizime. [Shembulli për mbrojtje, algoritmi dhe krahasimet K10/K14](docs/incremental-replanning.md)
+
 ## Fazat e ardhshme
 
 Plani i mëposhtëm përmbledh fazat pas modelit dinamik të rrugëve.
