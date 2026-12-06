@@ -160,7 +160,7 @@ public final class MissionScheduler {
         }
 
         long deadline = mission.deadlineHour();
-        if (job.transfer().isPresent()) {
+        if (job.transfer().filter(StockReservations.Transfer::preventive).isPresent()) {
             deadline--;
         }
         if (deadline < state.availableHour()) {

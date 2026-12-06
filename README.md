@@ -58,6 +58,10 @@ Brezat e kohës dhe probabiliteti ruajnë të dhënat bazë të pasigurisë (K12
 
 `MonteCarloSimulator` vlerëson kohën dhe dështimin e segmenteve me seed të konfigurueshëm. `MissionUncertaintyPlanner` krahason zgjedhjet sipas kohës nominale dhe probabilitetit të mbërritjes në afat. [Modeli, testet dhe rezultatet për K12](docs/uncertainty-simulation.md)
 
+## Demoja e integruar
+
+Ekzekuto `chronosnexus.CivilizationDemo` në IntelliJ ose përdor `java -cp target/classes chronosnexus.CivilizationDemo` pas `mvn clean test`. Demoja tregon planin para dhe pas bllokimit të një rruge, rezervimet, investimet e propozuara dhe rezultatet e Monte Carlo. [Arkitektura dhe funksioni i vlerësimit](docs/civilization-optimizer.md)
+
 ## Fazat e ardhshme
 
 Plani i mëposhtëm përmbledh fazat pas modelit dinamik të rrugëve.
