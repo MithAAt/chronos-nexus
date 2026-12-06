@@ -62,6 +62,10 @@ Brezat e kohës dhe probabiliteti ruajnë të dhënat bazë të pasigurisë (K12
 
 Ekzekuto `chronosnexus.CivilizationDemo` në IntelliJ ose përdor `java -cp target/classes chronosnexus.CivilizationDemo` pas `mvn clean test`. Demoja tregon planin para dhe pas bllokimit të një rruge, rezervimet, investimet e propozuara dhe rezultatet e Monte Carlo. [Arkitektura dhe funksioni i vlerësimit](docs/civilization-optimizer.md)
 
+## Dataset-et dhe benchmark-u
+
+`DatasetGenerator` riprodhon katër profilet akademike nga një seed. Pas kompilimit, `DatasetBenchmark` mund të ekzekutojë një profil në një JVM me afat dhe heap të kufizuar dhe të shkruajë CSV. [Komandat, buxhetet dhe prova verifikuese SMALL](docs/dataset-benchmark.md)
+
 ## Fazat e ardhshme
 
 Plani i mëposhtëm përmbledh fazat pas modelit dinamik të rrugëve.
