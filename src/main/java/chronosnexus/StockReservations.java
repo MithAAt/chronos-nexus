@@ -34,10 +34,10 @@ final class StockReservations {
     void commit(Transfer transfer, ScheduledMission assignment) {
         long amount = assignment.mission().cargoAmount();
         Ledger origin = ledger(transfer.origin(), assignment);
-        origin.events.merge(assignment.departureHour(), Movement.withdrawal(amount), Movement::add);
+        origin.book(assignment.departureHour(), Movement.withdrawal(amount));
         origin.withdrawn += amount;
         Ledger destination = ledger(transfer.destination(), assignment);
-        destination.events.merge(assignment.arrivalHour(), Movement.receipt(amount), Movement::add);
+        destination.book(assignment.arrivalHour(), Movement.receipt(amount));
     }
 
     private Ledger ledger(Site site, ScheduledMission assignment) {
@@ -50,12 +50,12 @@ final class StockReservations {
     private record InventoryKey(Site site, ResourceType resource) {
     }
 
-    private record Movement(BigInteger withdrawals, BigInteger receipts) {
-        private static Movement withdrawal(long amount) {
+    record Movement(BigInteger withdrawals, BigInteger receipts) {
+        static Movement withdrawal(long amount) {
             return new Movement(scale(amount), BigInteger.ZERO);
         }
 
-        private static Movement receipt(long amount) {
+        static Movement receipt(long amount) {
             return new Movement(BigInteger.ZERO, scale(amount));
         }
 
@@ -68,20 +68,24 @@ final class StockReservations {
         return BigInteger.valueOf(amount).multiply(HOURS_PER_DAY);
     }
 
-    private static final class Ledger {
+    static final class Ledger {
         private final ResourceInventory inventory;
         private final long startHour;
         private final StockForecaster.Forecast forecast;
         private final TreeMap<Long, Movement> events = new TreeMap<>();
         private long withdrawn;
 
-        private Ledger(ResourceInventory inventory, long startHour, StockForecaster.Forecast forecast) {
+        Ledger(ResourceInventory inventory, long startHour, StockForecaster.Forecast forecast) {
             this.inventory = inventory;
             this.startHour = startHour;
             this.forecast = forecast;
         }
 
-        private boolean canBook(long hour, Movement movement) {
+        void book(long hour, Movement movement) {
+            events.merge(hour, movement, Movement::add);
+        }
+
+        boolean canBook(long hour, Movement movement) {
             TreeMap<Long, Movement> tentative = new TreeMap<>(events);
             tentative.merge(hour, movement, Movement::add);
             BigInteger stock = scale(inventory.stock());

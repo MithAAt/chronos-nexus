@@ -47,6 +47,17 @@ public class GalaxyGraph {
         }
     }
 
+    void setRouteConstraints(long routeId, double risk, int maximumCapacity) {
+        RoutePosition position = requireRoutePosition(routeId);
+        Route route = position.outgoing().get(position.index()).route();
+        if (Double.compare(route.risk(), risk) != 0 || route.maximumCapacity() != maximumCapacity) {
+            Route revised = new Route(route.source(), route.destination(), route.distance(), route.travelTimeHours(),
+                    route.minTravelTimeHours(), route.maxTravelTimeHours(), route.fuelCost(), risk,
+                    maximumCapacity, route.failureProbability(), route.available());
+            position.outgoing().set(position.index(), new IdentifiedRoute(routeId, revised));
+        }
+    }
+
     public Set<Planet> getPlanets() {
         return Collections.unmodifiableSet(adjacencyList.keySet());
     }

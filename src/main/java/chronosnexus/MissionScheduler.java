@@ -185,7 +185,7 @@ public final class MissionScheduler {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    private static BigDecimal duration(Route route, double speed) {
+    static BigDecimal duration(Route route, double speed) {
         BigDecimal expected = BigDecimal.valueOf(route.travelTimeHours()).setScale(0, RoundingMode.CEILING);
         BigDecimal flight = BigDecimal.valueOf(route.distance())
                 .divide(BigDecimal.valueOf(speed), 0, RoundingMode.CEILING);
