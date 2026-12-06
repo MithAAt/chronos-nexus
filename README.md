@@ -64,7 +64,7 @@ Ekzekuto `chronosnexus.CivilizationDemo` në IntelliJ ose përdor `java -cp targ
 
 ## Dataset-et dhe benchmark-u
 
-`DatasetGenerator` riprodhon katër profilet akademike nga një seed. Pas kompilimit, `DatasetBenchmark` mund të ekzekutojë një profil në një JVM me afat dhe heap të kufizuar dhe të shkruajë CSV. [Komandat, buxhetet dhe prova verifikuese SMALL](docs/dataset-benchmark.md)
+`DatasetGenerator` riprodhon katër profilet akademike nga një seed. Pas kompilimit, `DatasetBenchmark` mund të ekzekutojë një profil në një JVM me afat dhe heap të kufizuar dhe të shkruajë CSV. [Gjeneratori dhe buxhetet fillestare](docs/dataset-benchmark.md). [Raporti i eksperimenteve akademike dhe CSV-të](docs/performance-results.md)
 
 ## Fazat e ardhshme
 

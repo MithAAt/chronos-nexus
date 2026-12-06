@@ -33,3 +33,7 @@ K1–K18 janë kërkesat akademike të përmbledhura. Kriteret përshkruajnë ev
 | Ekstreme | 100 000+ | 1 000 000+ | 50 000+ |
 
 Buxhetet e K18 dhe metrika e cilësisë do të dokumentohen para vlerësimit. Raporti teknik përfundimtar në README duhet të lidhë implementimin, analizën dhe rezultatet e riprodhueshme.
+
+## Evidenca e eksperimenteve
+
+[Raporti i performancës](performance-results.md#statusi-akademik) dokumenton evidencën për K1, K3, K14 dhe K15–K18. Të katër profilet u gjeneruan me madhësinë e plotë. Vetëm SMALL e përfundoi ciklin me pesë ngjarje brenda buxhetit në të dyja provat. K16 mbetet i pjesshëm dhe K18 mbetet i hapur për MEDIUM, LARGE dhe EXTREME.
