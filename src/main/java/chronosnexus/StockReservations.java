@@ -64,7 +64,10 @@ final class StockReservations {
         return ledgers.get(new InventoryKey(site, assignment.mission().cargoType()));
     }
 
-    record Transfer(Site origin, Site destination) {
+    record Transfer(Site origin, Site destination, boolean preventive) {
+        Transfer(Site origin, Site destination) {
+            this(origin, destination, true);
+        }
     }
 
     private record InventoryKey(Site site, ResourceType resource) {

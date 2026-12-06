@@ -38,7 +38,7 @@ public final class IncrementalReplanner {
         this(state, initial.schedule(), PlanInvalidationDetector.transfers(initial), horizonDays);
     }
 
-    private IncrementalReplanner(EventProcessor state, Schedule initial, Map<String, Transfer> transfers,
+    IncrementalReplanner(EventProcessor state, Schedule initial, Map<String, Transfer> transfers,
                                  int horizonDays) {
         this.state = Objects.requireNonNull(state, "state");
         if (horizonDays < 0) {

@@ -46,7 +46,7 @@ public final class PlanInvalidationDetector {
             var dependencies = new Dependencies(mission.id(), assignment.spacecraftId(), ids,
                     Optional.ofNullable(origin), Optional.ofNullable(destination),
                     Optional.ofNullable(previousByShip.put(assignment.spacecraftId(), mission.id())));
-            indexed.add(new Decision(assignment, dependencies));
+            indexed.add(new Decision(assignment, dependencies, transfer != null && transfer.preventive()));
         }
         decisions = List.copyOf(indexed);
     }
@@ -106,7 +106,7 @@ public final class PlanInvalidationDetector {
         if (!ship.operational() || ship.availableFromHour() > Math.max(state.hour(), assignment.repositionDepartureHour())) {
             return invalid(missionId, Reason.SPACECRAFT_UNAVAILABLE, ship.id());
         }
-        long allowedArrival = mission.deadlineHour() - (dependencies.destinationInventory().isPresent() ? 1 : 0);
+        long allowedArrival = mission.deadlineHour() - (decision.preventive() ? 1 : 0);
         if (assignment.arrivalHour() > allowedArrival) {
             return invalid(missionId, Reason.DEADLINE_CHANGED, Long.toString(mission.deadlineHour()));
         }
@@ -234,7 +234,7 @@ public final class PlanInvalidationDetector {
         }
     }
 
-    private record Decision(ScheduledMission assignment, Dependencies dependencies) {
+    private record Decision(ScheduledMission assignment, Dependencies dependencies, boolean preventive) {
     }
 
     private record RouteUse(IdentifiedRoute edge, BigDecimal end, boolean cargo) {
