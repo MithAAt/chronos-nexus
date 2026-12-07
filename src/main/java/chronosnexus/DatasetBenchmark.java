@@ -25,24 +25,24 @@ public final class DatasetBenchmark {
             + "stack_samples,generation_ns,initial_plan_ns,event_update_ns,total_ns,sampled_peak_heap_bytes,"
             + "initial_score,final_score,initial_feasible,final_feasible,initial_priority,final_priority,"
             + "initial_uncovered,final_uncovered,initial_operating_cost,final_operating_cost,recalculated,reused,"
-            + "flow_relaxations,flow_augmentations";
-    private static final int WORKER_COLUMNS = 19;
+            + "flow_relaxations,flow_augmentations,cache_hits,cache_misses,cache_peak_slots";
+    private static final int WORKER_COLUMNS = 22;
     private static final long MIB = 1024L * 1024;
 
     private DatasetBenchmark() {
     }
 
     public static void main(String[] args) throws IOException, InterruptedException {
-        if (args.length == 4 && args[0].equals("--worker")) {
+        if (args.length == 5 && args[0].equals("--worker")) {
             try {
-                runWorker(Size.valueOf(args[1]), Long.parseLong(args[2]), Integer.parseInt(args[3]));
+                runWorker(Size.valueOf(args[1]), Long.parseLong(args[2]), Integer.parseInt(args[3]), args[4]);
             } catch (OutOfMemoryError error) {
                 System.exit(3);
             }
             return;
         }
-        if (args.length != 5 || args[3].isBlank()) {
-            throw new IllegalArgumentException("Usage: DatasetBenchmark SIZE SEED TRIALS REVISION OUTPUT.csv");
+        if ((args.length != 5 && args.length != 6) || args[3].isBlank()) {
+            throw new IllegalArgumentException("Usage: DatasetBenchmark SIZE SEED TRIALS REVISION OUTPUT.csv [cached|uncached]");
         }
         Size size = Size.valueOf(args[0]);
         long seed = Long.parseLong(args[1]);
@@ -51,6 +51,10 @@ public final class DatasetBenchmark {
             throw new IllegalArgumentException("Trials must be positive");
         }
 
+        String cacheMode = args.length == 6 ? args[5] : "default";
+        if (!List.of("default", "cached", "uncached").contains(cacheMode)) {
+            throw new IllegalArgumentException("Invalid duration cache mode: " + cacheMode);
+        }
         Path output = Path.of(args[4]);
         Files.writeString(output, HEADER + System.lineSeparator(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
         Budget budget = Budget.forSize(size);
@@ -59,7 +63,7 @@ public final class DatasetBenchmark {
         Outcome outcome;
         try {
             outcome = available < (budget.heapMiB() + 512L) * MIB
-                    ? Outcome.empty("SKIPPED_SAFETY") : runChild(size, seed, trials, budget);
+                    ? Outcome.empty("SKIPPED_SAFETY") : runChild(size, seed, trials, budget, cacheMode);
         } catch (IOException error) {
             System.err.println(error.getMessage());
             outcome = Outcome.empty("ERROR");
@@ -76,7 +80,7 @@ public final class DatasetBenchmark {
         }
     }
 
-    private static Outcome runChild(Size size, long seed, int trials, Budget budget)
+    private static Outcome runChild(Size size, long seed, int trials, Budget budget, String cacheMode)
             throws IOException, InterruptedException {
         Path log = Files.createTempFile("chronos-benchmark-", ".log");
         String java = Path.of(System.getProperty("java.home"), "bin",
@@ -84,7 +88,7 @@ public final class DatasetBenchmark {
         List<String> command = List.of(java, "-Xmx" + budget.heapMiB() + "m", "-XX:MaxMetaspaceSize=128m",
                 "-XX:MaxDirectMemorySize=64m", "-Xss512k", "-XX:+UseSerialGC", "-XX:ActiveProcessorCount=2",
                 "-cp", System.getProperty("java.class.path"), DatasetBenchmark.class.getName(),
-                "--worker", size.name(), Long.toString(seed), Integer.toString(trials));
+                "--worker", size.name(), Long.toString(seed), Integer.toString(trials), cacheMode);
         Process child = null;
         try {
             long started = System.nanoTime();
@@ -116,14 +120,15 @@ public final class DatasetBenchmark {
     }
 
     private static Outcome collect(String status, long wall, List<String> lines) {
-        String[] partial = {"", "", "", "", "", "", "", ""};
+        String[] partial = new String[16];
+        Arrays.fill(partial, "");
         String finished = "";
         Map<String, Integer> stackCounts = new HashMap<>();
         int samples = 0;
         for (String line : lines) {
             if (line.startsWith("progress,")) {
                 String[] fields = line.split(",", -1);
-                if (fields.length == 8) {
+                if (fields.length == partial.length) {
                     partial = fields;
                     if (!fields[5].isEmpty()) {
                         stackCounts.merge(fields[5], 1, Integer::sum);
@@ -145,26 +150,34 @@ public final class DatasetBenchmark {
         var hotspot = stackCounts.entrySet().stream()
                 .max(Comparator.comparingInt(Map.Entry<String, Integer>::getValue).thenComparing(Map.Entry::getKey));
         String measurements = status.equals("OK") ? finished
-                : csv(partial[2], partial[3], "", "", partial[4]) + ",".repeat(WORKER_COLUMNS - 6)
-                        + csv(partial[6], partial[7]);
+                : csv(partial[2], partial[3], "", "", partial[4], partial[11], "", partial[12], "",
+                        partial[13], "", partial[14], "", partial[15], "", "", "",
+                        partial[6], partial[7], partial[8], partial[9], partial[10]);
         return new Outcome(status, Long.toString(wall), status.equals("OK") ? "COMPLETE" : partial[1],
                 hotspot.map(Map.Entry::getKey).orElse(""), hotspot.map(Map.Entry::getValue).orElse(0), samples,
                 measurements);
     }
 
-    private static void runWorker(Size size, long seed, int trials) throws InterruptedException {
+    private static void runWorker(Size size, long seed, int trials, String cacheMode) throws InterruptedException {
         var work = new MinimumCostFlow.Work();
         MinimumCostFlow.measureWork(work);
-        var monitor = new Monitor(Thread.currentThread(), work);
+        var cache = cacheMode.equals("default") ? null : new MissionScheduler.CacheWork(cacheMode.equals("cached"));
+        if (cache != null) {
+            MissionScheduler.measureCache(cache);
+        }
+        var monitor = new Monitor(Thread.currentThread(), work, cache);
         var sampler = Thread.ofVirtual().start(monitor::sampleUntilInterrupted);
         long started = System.nanoTime();
         var dataset = new DatasetGenerator().generate(size, seed, trials);
         long generated = System.nanoTime();
-        monitor.phase(new Progress("INITIAL_PLAN", Long.toString(generated - started), ""));
+        monitor.phase(new Progress("INITIAL_PLAN", Long.toString(generated - started), "", null));
         var session = new CivilizationOptimizer().optimize(dataset.scenario());
         var initial = session.current();
         long planned = System.nanoTime();
-        monitor.phase(new Progress("EVENTS", Long.toString(generated - started), Long.toString(planned - generated)));
+        monitor.phase(new Progress("EVENTS", Long.toString(generated - started), Long.toString(planned - generated),
+                new InitialQuality(initial.score(), initial.feasibleMissions(), initial.coveredPriority(),
+                        initial.uncoveredShortage(), initial.scoreMetrics().getOrDefault(Term.TRANSPORTATION_COST,
+                                java.math.BigDecimal.ZERO))));
         long recalculated = 0;
         long reused = 0;
         for (Event event : dataset.events()) {
@@ -178,13 +191,14 @@ public final class DatasetBenchmark {
         sampler.interrupt();
         sampler.join();
         MinimumCostFlow.stopMeasuringWork();
+        MissionScheduler.stopMeasuringCache();
         System.out.println("result," + csv(generated - started, planned - generated, updated - planned,
                 updated - started, monitor.maximum.get(), initial.score().toPlainString(),
                 result.score().toPlainString(), initial.feasibleMissions(), result.feasibleMissions(),
                 initial.coveredPriority(), result.coveredPriority(), initial.uncoveredShortage(), result.uncoveredShortage(),
                 initial.scoreMetrics().getOrDefault(Term.TRANSPORTATION_COST, java.math.BigDecimal.ZERO),
                 result.scoreMetrics().getOrDefault(Term.TRANSPORTATION_COST, java.math.BigDecimal.ZERO),
-                recalculated, reused, work.relaxations, work.augmentations));
+                recalculated, reused, work.relaxations, work.augmentations) + "," + cacheMetrics(cache));
     }
 
     private static String csv(Object... values) {
@@ -199,18 +213,31 @@ public final class DatasetBenchmark {
         return value;
     }
 
-    private record Progress(String phase, String generation, String initialPlan) {
+    private static String cacheMetrics(MissionScheduler.CacheWork cache) {
+        return cache == null ? ",," : csv(cache.hits, cache.misses, cache.peakSlots);
+    }
+
+    private record InitialQuality(java.math.BigDecimal score, int feasible, long priority,
+                                  java.math.BigInteger uncovered, java.math.BigDecimal cost) {
+        String csvFields() {
+            return csv(score, feasible, priority, uncovered, cost);
+        }
+    }
+
+    private record Progress(String phase, String generation, String initialPlan, InitialQuality quality) {
     }
 
     private static final class Monitor {
         private final AtomicLong maximum = new AtomicLong();
         private final Thread worker;
         private final MinimumCostFlow.Work work;
-        private Progress progress = new Progress("GENERATION", "", "");
+        private final MissionScheduler.CacheWork cache;
+        private Progress progress = new Progress("GENERATION", "", "", null);
 
-        private Monitor(Thread worker, MinimumCostFlow.Work work) {
+        private Monitor(Thread worker, MinimumCostFlow.Work work, MissionScheduler.CacheWork cache) {
             this.worker = worker;
             this.work = work;
+            this.cache = cache;
         }
 
         void sample() {
@@ -226,7 +253,8 @@ public final class DatasetBenchmark {
         private synchronized void writeCheckpoint(String stack) {
             var current = progress;
             System.out.println(csv("progress", current.phase(), current.generation(), current.initialPlan(),
-                    maximum.get(), stack, work.relaxations, work.augmentations));
+                    maximum.get(), stack, work.relaxations, work.augmentations) + "," + cacheMetrics(cache)
+                    + "," + (current.quality() == null ? ",,,," : current.quality().csvFields()));
         }
 
         void sampleUntilInterrupted() {

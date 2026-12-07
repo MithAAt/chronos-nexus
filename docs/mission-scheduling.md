@@ -42,3 +42,5 @@ Greedy s'garanton optimum global. Ai provon vetëm dy objektiva individualë pë
 
 - `MissionSchedulerTest` mbulon rendin e prioriteteve dhe afateve, pozicionimin, mbivendosjet, karburantin, aftësitë, anijet e padisponueshme, rrugët e bllokuara dhe buxhetet e ndara mes anijeve. Në një shembull me një anije dhe dy misione, Greedy pranon 1. Enumerimi i dy rendeve gjen një rend që pranon të dy.
 - `PreventiveSupplyPlannerTest` verifikon dërgesën e 50 njësive para afatit në orën 192, skenarin pa mungesë, skenarin pa anije operative dhe ndalimin e rezervimeve të dyfishta të stokut ose magazinës. Kjo jep evidencë për K6 dhe K11 në modelin e testuar. Matjet me madhësi në rritje mbeten për K16.
+
+[Matjet me dhe pa cache të kohëzgjatjeve](mission-scheduler-optimization.md)
