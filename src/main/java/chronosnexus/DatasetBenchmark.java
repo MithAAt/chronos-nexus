@@ -24,8 +24,9 @@ public final class DatasetBenchmark {
             + "heap_limit_mib,timeout_seconds,available_ram_bytes,status,process_wall_ns,last_phase,hotspot,hotspot_samples,"
             + "stack_samples,generation_ns,initial_plan_ns,event_update_ns,total_ns,sampled_peak_heap_bytes,"
             + "initial_score,final_score,initial_feasible,final_feasible,initial_priority,final_priority,"
-            + "initial_uncovered,final_uncovered,initial_operating_cost,final_operating_cost,recalculated,reused";
-    private static final int WORKER_COLUMNS = 17;
+            + "initial_uncovered,final_uncovered,initial_operating_cost,final_operating_cost,recalculated,reused,"
+            + "flow_relaxations,flow_augmentations";
+    private static final int WORKER_COLUMNS = 19;
     private static final long MIB = 1024L * 1024;
 
     private DatasetBenchmark() {
@@ -115,14 +116,14 @@ public final class DatasetBenchmark {
     }
 
     private static Outcome collect(String status, long wall, List<String> lines) {
-        String[] partial = {"", "", "", "", "", ""};
+        String[] partial = {"", "", "", "", "", "", "", ""};
         String finished = "";
         Map<String, Integer> stackCounts = new HashMap<>();
         int samples = 0;
         for (String line : lines) {
             if (line.startsWith("progress,")) {
                 String[] fields = line.split(",", -1);
-                if (fields.length == 6) {
+                if (fields.length == 8) {
                     partial = fields;
                     if (!fields[5].isEmpty()) {
                         stackCounts.merge(fields[5], 1, Integer::sum);
@@ -144,14 +145,17 @@ public final class DatasetBenchmark {
         var hotspot = stackCounts.entrySet().stream()
                 .max(Comparator.comparingInt(Map.Entry<String, Integer>::getValue).thenComparing(Map.Entry::getKey));
         String measurements = status.equals("OK") ? finished
-                : csv(partial[2], partial[3], "", "", partial[4]) + ",".repeat(WORKER_COLUMNS - 5);
+                : csv(partial[2], partial[3], "", "", partial[4]) + ",".repeat(WORKER_COLUMNS - 6)
+                        + csv(partial[6], partial[7]);
         return new Outcome(status, Long.toString(wall), status.equals("OK") ? "COMPLETE" : partial[1],
                 hotspot.map(Map.Entry::getKey).orElse(""), hotspot.map(Map.Entry::getValue).orElse(0), samples,
                 measurements);
     }
 
     private static void runWorker(Size size, long seed, int trials) throws InterruptedException {
-        var monitor = new Monitor(Thread.currentThread());
+        var work = new MinimumCostFlow.Work();
+        MinimumCostFlow.measureWork(work);
+        var monitor = new Monitor(Thread.currentThread(), work);
         var sampler = Thread.ofVirtual().start(monitor::sampleUntilInterrupted);
         long started = System.nanoTime();
         var dataset = new DatasetGenerator().generate(size, seed, trials);
@@ -173,13 +177,14 @@ public final class DatasetBenchmark {
         var result = session.current();
         sampler.interrupt();
         sampler.join();
+        MinimumCostFlow.stopMeasuringWork();
         System.out.println("result," + csv(generated - started, planned - generated, updated - planned,
                 updated - started, monitor.maximum.get(), initial.score().toPlainString(),
                 result.score().toPlainString(), initial.feasibleMissions(), result.feasibleMissions(),
                 initial.coveredPriority(), result.coveredPriority(), initial.uncoveredShortage(), result.uncoveredShortage(),
                 initial.scoreMetrics().getOrDefault(Term.TRANSPORTATION_COST, java.math.BigDecimal.ZERO),
                 result.scoreMetrics().getOrDefault(Term.TRANSPORTATION_COST, java.math.BigDecimal.ZERO),
-                recalculated, reused));
+                recalculated, reused, work.relaxations, work.augmentations));
     }
 
     private static String csv(Object... values) {
@@ -200,10 +205,12 @@ public final class DatasetBenchmark {
     private static final class Monitor {
         private final AtomicLong maximum = new AtomicLong();
         private final Thread worker;
+        private final MinimumCostFlow.Work work;
         private Progress progress = new Progress("GENERATION", "", "");
 
-        private Monitor(Thread worker) {
+        private Monitor(Thread worker, MinimumCostFlow.Work work) {
             this.worker = worker;
+            this.work = work;
         }
 
         void sample() {
@@ -219,7 +226,7 @@ public final class DatasetBenchmark {
         private synchronized void writeCheckpoint(String stack) {
             var current = progress;
             System.out.println(csv("progress", current.phase(), current.generation(), current.initialPlan(),
-                    maximum.get(), stack));
+                    maximum.get(), stack, work.relaxations, work.augmentations));
         }
 
         void sampleUntilInterrupted() {

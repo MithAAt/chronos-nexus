@@ -1,0 +1,3 @@
+solver,seed,graphs,relaxations,augmentations
+bellman_ford,2026,200,6494,203
+dijkstra_potentials,2026,200,5079,203
