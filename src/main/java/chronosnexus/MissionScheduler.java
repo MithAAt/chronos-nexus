@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -29,11 +30,21 @@ public final class MissionScheduler {
             .thenComparing(ScheduledMission::fuelUsed)
             .thenComparing(ScheduledMission::spacecraftId);
 
+    private static final int CACHE_SLOTS = 16_384;
+    private static final boolean USE_DURATION_CACHE = false;
+    private static final ThreadLocal<CacheWork> MEASURED_CACHE = new ThreadLocal<>();
+
     private final GalaxyGraph graph;
     private final RoutePlanner routes;
+    private final boolean cacheEnabled;
 
     public MissionScheduler(GalaxyGraph graph) {
+        this(graph, USE_DURATION_CACHE);
+    }
+
+    MissionScheduler(GalaxyGraph graph, boolean cacheEnabled) {
         this.graph = Objects.requireNonNull(graph, "graph");
+        this.cacheEnabled = cacheEnabled;
         this.routes = new RoutePlanner(graph);
     }
 
@@ -85,6 +96,9 @@ public final class MissionScheduler {
                 stocks.commit(transfer, assignment);
             }
         }
+        CacheWork work = MEASURED_CACHE.get();
+        boolean useCache = work == null ? cacheEnabled : work.enabled;
+        var segmentTimes = new SegmentTimes(useCache ? CACHE_SLOTS : 0, work);
         List<UnscheduledMission> unscheduled = new ArrayList<>();
         for (Job job : jobs.stream().sorted(JOB_ORDER).toList()) {
             Mission mission = job.mission();
@@ -94,8 +108,9 @@ public final class MissionScheduler {
             }
             Choice best = new Choice(null, Reason.NO_OPERATIONAL_SPACECRAFT);
             for (ShipState state : states.values()) {
-                best = best.betterOf(evaluate(job, state, reservedCargo, stocks));
+                best = best.betterOf(evaluate(job, state, reservedCargo, stocks, segmentTimes));
             }
+            segmentTimes.publish();
             if (best.assignment() == null) {
                 unscheduled.add(new UnscheduledMission(mission, best.reason()));
                 continue;
@@ -121,7 +136,8 @@ public final class MissionScheduler {
         }
     }
 
-    private Choice evaluate(Job job, ShipState state, Map<Long, Long> reservedCargo, StockReservations stocks) {
+    private Choice evaluate(Job job, ShipState state, Map<Long, Long> reservedCargo, StockReservations stocks,
+                            SegmentTimes segmentTimes) {
         Mission mission = job.mission();
         Spacecraft ship = state.craft();
         if (!ship.operational()) {
@@ -132,8 +148,9 @@ public final class MissionScheduler {
                 || ship.reliability() < mission.requirements().minimumReliability()) {
             return new Choice(null, Reason.INSUFFICIENT_CARGO_OR_CAPABILITY);
         }
-        List<Itinerary> repositioning = candidates(state.location(), mission.origin(), ship.speed(), edge -> true);
-        List<Itinerary> delivery = candidates(mission.origin(), mission.destination(), ship.speed(),
+        Function<Route, BigDecimal> time = route -> segmentTimes.get(route, ship.speed());
+        List<Itinerary> repositioning = candidates(state.location(), mission.origin(), time, edge -> true);
+        List<Itinerary> delivery = candidates(mission.origin(), mission.destination(), time,
                 edge -> mission.cargoAmount() <= edge.route().maximumCapacity()
                         - reservedCargo.getOrDefault(edge.id(), 0L));
         if (repositioning.isEmpty() || delivery.isEmpty()) {
@@ -143,14 +160,14 @@ public final class MissionScheduler {
         Choice best = new Choice(null, Reason.INSUFFICIENT_FUEL);
         for (Itinerary reposition : repositioning) {
             for (Itinerary cargo : delivery) {
-                best = best.betterOf(testTrip(job, state, reposition, cargo, stocks));
+                best = best.betterOf(testTrip(job, state, reposition, cargo, stocks, time));
             }
         }
         return best;
     }
 
     private Choice testTrip(Job job, ShipState state, Itinerary reposition, Itinerary delivery,
-                            StockReservations stocks) {
+                            StockReservations stocks, Function<Route, BigDecimal> time) {
         Mission mission = job.mission();
         BigDecimal repositionFuel = fuel(reposition);
         BigDecimal used = repositionFuel.add(fuel(delivery));
@@ -166,9 +183,8 @@ public final class MissionScheduler {
         if (deadline < state.availableHour()) {
             return new Choice(null, Reason.DEADLINE);
         }
-        double speed = state.craft().speed();
-        BigDecimal repositionTime = duration(reposition, speed);
-        BigDecimal totalTime = repositionTime.add(duration(delivery, speed));
+        BigDecimal repositionTime = duration(reposition, time);
+        BigDecimal totalTime = repositionTime.add(duration(delivery, time));
         if (totalTime.compareTo(BigDecimal.valueOf(deadline - state.availableHour())) > 0) {
             return new Choice(null, Reason.DEADLINE);
         }
@@ -198,15 +214,16 @@ public final class MissionScheduler {
                 start, start + repositionHours, start + hours, fuel);
     }
 
-    private List<Itinerary> candidates(Planet from, Planet to, double speed, Predicate<IdentifiedRoute> allows) {
+    private List<Itinerary> candidates(Planet from, Planet to, Function<Route, BigDecimal> time,
+                                       Predicate<IdentifiedRoute> allows) {
         return Stream.of(
-                        routes.constrainedRoute(from, to, allows, route -> duration(route, speed)),
+                        routes.constrainedRoute(from, to, allows, time),
                         routes.constrainedRoute(from, to, allows, route -> BigDecimal.valueOf(route.fuelCost())))
                 .flatMap(Optional::stream).distinct().toList();
     }
 
-    private static BigDecimal duration(Itinerary itinerary, double speed) {
-        return itinerary.segments().stream().map(edge -> duration(edge.route(), speed))
+    private static BigDecimal duration(Itinerary itinerary, Function<Route, BigDecimal> time) {
+        return itinerary.segments().stream().map(edge -> time.apply(edge.route()))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
@@ -215,6 +232,85 @@ public final class MissionScheduler {
         BigDecimal flight = BigDecimal.valueOf(route.distance())
                 .divide(BigDecimal.valueOf(speed), 0, RoundingMode.CEILING);
         return expected.max(flight);
+    }
+
+    static void measureCache(CacheWork work) {
+        MEASURED_CACHE.set(work);
+    }
+
+    static void stopMeasuringCache() {
+        MEASURED_CACHE.remove();
+    }
+
+    static final class CacheWork {
+        final boolean enabled;
+        volatile long hits;
+        volatile long misses;
+        volatile int peakSlots;
+
+        CacheWork(boolean enabled) {
+            this.enabled = enabled;
+        }
+    }
+
+    /** One bounded memo table per schedule. Route identity identifies an immutable revision. */
+    static final class SegmentTimes {
+        private final int slots;
+        private final CacheWork work;
+        private Route[] keys;
+        private long[] speeds;
+        private BigDecimal[] values;
+        private long hits;
+        private long misses;
+
+        SegmentTimes(int slots, CacheWork work) {
+            this.slots = slots;
+            this.work = work;
+        }
+
+        BigDecimal get(Route route, double speed) {
+            if (slots == 0) {
+                if (work != null) {
+                    misses++;
+                }
+                return duration(route, speed);
+            }
+            if (keys == null) {
+                keys = new Route[slots];
+                speeds = new long[slots];
+                values = new BigDecimal[slots];
+            }
+            long speedBits = Double.doubleToLongBits(speed);
+            int hash = (System.identityHashCode(route) ^ Long.hashCode(speedBits)) * 0x9E3779B9;
+            int index = (hash ^ (hash >>> 16)) & (slots - 1);
+            if (keys[index] == route && speeds[index] == speedBits) {
+                if (work != null) {
+                    hits++;
+                }
+                return values[index];
+            }
+            if (work != null) {
+                misses++;
+            }
+            BigDecimal value = duration(route, speed);
+            keys[index] = route;
+            speeds[index] = speedBits;
+            values[index] = value;
+            return value;
+        }
+
+        // One publication per mission keeps volatile writes off the lookup path.
+        void publish() {
+            if (work != null) {
+                work.hits += hits;
+                work.misses += misses;
+                if (keys != null) {
+                    work.peakSlots = Math.max(work.peakSlots, keys.length);
+                }
+                hits = 0;
+                misses = 0;
+            }
+        }
     }
 
     private static BigDecimal fuel(Itinerary itinerary) {

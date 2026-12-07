@@ -37,11 +37,14 @@ def summarize(source, destination, group_columns, metrics, optional_metrics=()):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment", choices=("scaling", "comparison"))
+    parser.add_argument("experiment", choices=("scaling", "comparison", "scheduler"))
     parser.add_argument("source", type=Path)
     parser.add_argument("destination", type=Path)
     args = parser.parse_args()
-    if args.experiment == "scaling":
+    if args.experiment == "scheduler":
+        summarize(args.source, args.destination, ("dataset", "mode", "status"), SCALING_METRICS,
+                  ("cache_hits", "cache_misses", "cache_peak_slots"))
+    elif args.experiment == "scaling":
         summarize(args.source, args.destination, ("dataset", "status"), SCALING_METRICS,
                   ("flow_relaxations", "flow_augmentations"))
     else:
