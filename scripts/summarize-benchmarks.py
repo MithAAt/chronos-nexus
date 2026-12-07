@@ -16,10 +16,12 @@ SCALING_METRICS = (
 COMPARISON_METRICS = ("elapsed_ns", "thread_allocated_bytes", "states", "work")
 
 
-def summarize(source, destination, group_columns, metrics):
+def summarize(source, destination, group_columns, metrics, optional_metrics=()):
     groups = defaultdict(list)
     with source.open(encoding="utf-8-sig", newline="") as file:
-        for row in csv.DictReader(file):
+        reader = csv.DictReader(file)
+        metrics += tuple(metric for metric in optional_metrics if metric in (reader.fieldnames or ()))
+        for row in reader:
             if row["run"] != "warmup":
                 groups[tuple(row[column] for column in group_columns)].append(row)
 
@@ -40,7 +42,8 @@ def main():
     parser.add_argument("destination", type=Path)
     args = parser.parse_args()
     if args.experiment == "scaling":
-        summarize(args.source, args.destination, ("dataset", "status"), SCALING_METRICS)
+        summarize(args.source, args.destination, ("dataset", "status"), SCALING_METRICS,
+                  ("flow_relaxations", "flow_augmentations"))
     else:
         summarize(args.source, args.destination, ("family", "scenario", "variant"), COMPARISON_METRICS)
 

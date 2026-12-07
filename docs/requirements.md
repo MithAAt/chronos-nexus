@@ -37,3 +37,5 @@ Buxhetet e K18 dhe metrika e cilësisë do të dokumentohen para vlerësimit. Ra
 ## Evidenca e eksperimenteve
 
 [Raporti i performancës](performance-results.md#statusi-akademik) dokumenton evidencën për K1, K3, K14 dhe K15–K18. Të katër profilet u gjeneruan me madhësinë e plotë. Vetëm SMALL e përfundoi ciklin me pesë ngjarje brenda buxhetit në të dyja provat. K16 mbetet i pjesshëm dhe K18 mbetet i hapur për MEDIUM, LARGE dhe EXTREME.
+
+Pas optimizimit, testet ruajtën objektivin për K5 dhe relaksimet në korpusin e kufizuar ranë me 21,8%, me evidencë për K15 dhe K17. Statusi i katër profileve mbeti i njëjtë. K1 dhe K16 kanë evidencë të pjesshme në shkallë të madhe dhe K18 mbetet i hapur mbi SMALL. [Krahasimi para dhe pas](min-cost-flow-optimization.md#rezultatet-para-dhe-pas)
