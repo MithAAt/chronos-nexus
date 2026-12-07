@@ -20,14 +20,15 @@ Puno sipas varësive. Çdo detyrë e zbatimit ka objektiv, teste dhe PR të veti
 | Gjeneratori dhe benchmark-u | Gjenero katër profile, kufizo kohën dhe heap-in, eksporto matjet në CSV. | Integrimi i civilizimit | E integruar në PR #16, merge `bef7551`. [Gjeneratori dhe prova SMALL](dataset-benchmark.md). |
 | Eksperimentet e shkallëzimit | Përsërit matjet në katër profile, krahaso me bazat dhe dokumento rastet që tejkalojnë kufijtë. | Gjeneratori dhe benchmark-u | E integruar në PR #17, merge `5b481b0`. SMALL përfundoi dy herë brenda buxhetit. MEDIUM, LARGE dhe EXTREME arritën kufirin kohor në të dyja provat. K16 është i pjesshëm dhe K18 mbetet i hapur për këto tre profile. [Eksperimentet dhe kufijtë e vëzhguar](performance-results.md) japin evidencë për K1, K3 dhe K15–K18. |
 | Optimizimi i fluksit | Përdor potenciale dhe Dijkstra, verifiko objektivin me Bellman–Ford dhe përsërit provat. | Eksperimentet e shkallëzimit | E integruar në PR #18, merge `317706b`. U ulën relaksimet në korpusin e kufizuar. Statuset e profileve mbetën të njëjta. [Krahasimi](min-cost-flow-optimization.md). |
-| Optimizimi i planifikimit | Provo cache për kohëzgjatjen e segmenteve në SMALL dhe MEDIUM. | Optimizimi i fluksit dhe provat e mëparshme | Në rishikim. Cache-i kurseu llogaritje dhe mbetet i çaktivizuar në përdorimin standard. [Matjet dhe vendimi i aktivizimit](mission-scheduler-optimization.md). |
-| Dorëzimi | Përfundo integrimin, README-n teknik, udhëzimet dhe riprodhimin e eksperimenteve. Rishiko evidencën për të 18 kriteret. | Fazat e mësipërme | E planifikuar. Çdo kriter merr status dhe referencë te testi, eksperimenti ose dokumenti përkatës. |
+| Optimizimi i planifikimit | Provo cache për kohëzgjatjen e segmenteve në SMALL dhe MEDIUM. | Optimizimi i fluksit dhe provat e mëparshme | E integruar në PR #19, merge `8d7ed26`. Cache-i kurseu llogaritje dhe mbetet i çaktivizuar në përdorimin standard. [Matjet dhe vendimi i aktivizimit](mission-scheduler-optimization.md). |
+| Dorëzimi | Përfundo integrimin, README-n teknik, udhëzimet dhe riprodhimin e eksperimenteve. Rishiko evidencën për të 18 kriteret. | Fazat e mësipërme | Në rishikim. [Auditimi K1–K18](requirements-audit.md), [raporti teknik](final-report.md) dhe [udhëzuesi i mbrojtjes](defense-guide.md). |
 
 Analizën e K15 dhe eksperimentet e vogla filloji gjatë implementimit të secilit algoritëm. Për matjet përfundimtare ruaj seed-in, konfigurimin, versionin e kodit dhe rezultatet. Kandidatët për K13 dhe K14 numërohen pas implementimit dhe verifikimit.
 
-## Auditimi dhe dorëzimi
+## Checklist-a e dorëzimit
 
-1. Krijo një matricë me 18 rreshta nga kërkesat origjinale. Për secilën shëno kriterin, simbolin ose skedarin e implementimit, testin ose skenarin, evidencën e prodhuar dhe statusin. Përdor statuset e përmbushur, e pjesshme dhe e hapur.
-2. Kontrollo K1–K4 me modelin e grafit, entitetet dhe itineraret. Për K5–K12, lidh çdo algoritëm me testet normale, kufitare dhe të ngjarjeve dinamike. Për K13–K17, lidh teknikat, kontributin e propozuar, kompleksitetet dhe CSV-të. Për K18, kontrollo kufijtë dhe ndaji rezultatet sipas profilit dhe versionit.
-3. Në një checkout të pastër të commit-it të dorëzimit, ekzekuto testet me JDK 21 dhe të dyja demot. Kontrollo që komandat në README punojnë, lidhjet janë të vlefshme dhe CSV-të kanë seed, konfigurim dhe version. Ruaj timeout-et si evidencë. Mos shëno si të plotë një profil që nuk mbaron brenda kufijve.
-4. Finalizo raportin me arkitekturën, pseudokodin, argumentet e korrektësisë, kompleksitetin, matjet dhe kufizimet. Përgatit një skenar të shkurtër demoje, një shembull për kontributin K14 dhe versionin përfundimtar të repository-t. Studenti kontrollon raportin dhe materialet e demonstrimit para dorëzimit.
+- Matrica, raporti teknik dhe udhëzuesi i mbrojtjes janë përgatitur për rishikim.
+- Përdor një checkout të pastër të commit-it kandidat për JDK 21, testet, të dyja demot dhe provën e shpejtë SMALL. Kontrollo lidhjet, skemën CSV dhe skedarët e gjurmuar.
+- Ruaj kufizimet K1/K16/K18 në raport dhe sqaro gjatë mbrojtjes se buxhetet janë lokale.
+- Studenti rishikon raportin, ushtron K14 me shembullin lokal dhe fallback-un, pastaj konfirmon kërkesat praktike të dorëzimit.
+- Pas miratimit të PR-së, përdor commit-in e integruar si bazë për paketën e dorëzimit.
